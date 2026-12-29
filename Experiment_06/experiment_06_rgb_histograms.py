@@ -32,7 +32,7 @@ def main():
     parser = argparse.ArgumentParser(description="Separate RGB channels and plot their histograms")
     parser.add_argument("image", nargs="?", help="Path to a colour input image")
     parser.add_argument("--output-dir", type=Path,
-                        default=Path("outputs/experiment_06"))
+                        default=Path(__file__).resolve().parent / "outputs")
     parser.add_argument("--headless", action="store_true",
                         help="Save results without opening a figure window")
     args = parser.parse_args()

@@ -1,6 +1,6 @@
-"""Experiment 07: Compare half-size and double-size images.
+"""Experiment 02: Copy and paste a rectangular region of interest.
 
-Run: python experiment_07_half_and_double_size.py [input_image] [--headless]
+Run: python experiment_02_roi_copy_paste.py [input_image] [--headless]
 Install dependencies: pip install opencv-python numpy matplotlib
 If no input is specified, a synthetic colour image is generated.
 """
@@ -29,10 +29,10 @@ def save_image(path, image):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Compare half-size and double-size images")
+    parser = argparse.ArgumentParser(description="Copy and paste a rectangular region of interest")
     parser.add_argument("image", nargs="?", help="Path to a colour input image")
     parser.add_argument("--output-dir", type=Path,
-                        default=Path("outputs/experiment_07"))
+                        default=Path(__file__).resolve().parent / "outputs")
     parser.add_argument("--headless", action="store_true",
                         help="Save results without opening a figure window")
     args = parser.parse_args()
@@ -46,17 +46,29 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     h, w = image.shape[:2]
-    # Area interpolation is suited to shrinking; cubic to enlargement.
-    half = cv2.resize(image, (max(1, w // 2), max(1, h // 2)),
-                      interpolation=cv2.INTER_AREA)
-    double = cv2.resize(image, (w * 2, h * 2),
-                        interpolation=cv2.INTER_CUBIC)
-    save_image(args.output_dir / "half_size.png", half)
-    save_image(args.output_dir / "double_size.png", double)
-    panels = [(f"Original: {w} x {h}", image),
-              (f"Half: {half.shape[1]} x {half.shape[0]}", half),
-              (f"Double: {double.shape[1]} x {double.shape[0]}", double)]
-    fig, axes = plt.subplots(1, 3, figsize=(12, 5))
+    if h < 4 or w < 4:
+        parser.error("Image must be at least 4 x 4 pixels")
+
+    # Rectangular ROI in the upper-left; coordinates are (column, row).
+    roi_w, roi_h = w // 3, h // 3
+    x1, y1 = w // 12, h // 12
+    x2, y2 = w - roi_w - w // 12, h - roi_h - h // 12
+    roi = image[y1:y1 + roi_h, x1:x1 + roi_w].copy()
+    result = image.copy()
+    result[y2:y2 + roi_h, x2:x2 + roi_w] = roi
+    assert np.array_equal(result[y2:y2 + roi_h, x2:x2 + roi_w], roi)
+
+    # Mark source and destination in the displayed copies only.
+    source = image.copy()
+    marked = result.copy()
+    cv2.rectangle(source, (x1, y1),
+                  (x1 + roi_w - 1, y1 + roi_h - 1), (0, 0, 255), 2)
+    cv2.rectangle(marked, (x2, y2),
+                  (x2 + roi_w - 1, y2 + roi_h - 1), (0, 150, 0), 2)
+    save_image(args.output_dir / "roi.png", roi)
+    save_image(args.output_dir / "pasted_image.png", result)
+    panels = [("Source rectangle", source), ("Pasted ROI", marked)]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 5))
     for ax, (title, result) in zip(axes.flat, panels):
         # OpenCV stores colour as BGR; Matplotlib expects RGB.
         if result.ndim == 2:
@@ -70,8 +82,7 @@ def main():
     if not args.headless:
         plt.show()
     plt.close(fig)
-    print("Half-size loses some fine detail; double-size interpolates pixels")
-    print("and does not recover additional real detail.")
+    print(f"Copied ROI {roi_w} x {roi_h} from ({x1}, {y1}) to ({x2}, {y2}).")
 
 
 if __name__ == "__main__":

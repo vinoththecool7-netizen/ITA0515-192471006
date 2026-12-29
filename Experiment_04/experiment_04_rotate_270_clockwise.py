@@ -1,6 +1,6 @@
-"""Experiment 05: Convert a colour image to grayscale.
+"""Experiment 04: Rotate an image exactly 270 degrees clockwise.
 
-Run: python experiment_05_grayscale.py [input_image] [--headless]
+Run: python experiment_04_rotate_270_clockwise.py [input_image] [--headless]
 Install dependencies: pip install opencv-python numpy matplotlib
 If no input is specified, a synthetic colour image is generated.
 """
@@ -29,10 +29,10 @@ def save_image(path, image):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convert a colour image to grayscale")
+    parser = argparse.ArgumentParser(description="Rotate an image exactly 270 degrees clockwise")
     parser.add_argument("image", nargs="?", help="Path to a colour input image")
     parser.add_argument("--output-dir", type=Path,
-                        default=Path("outputs/experiment_05"))
+                        default=Path(__file__).resolve().parent / "outputs")
     parser.add_argument("--headless", action="store_true",
                         help="Save results without opening a figure window")
     args = parser.parse_args()
@@ -45,10 +45,11 @@ def main():
         parser.error(f"Could not read image: {args.image}")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Convert the BGR colour image to one intensity channel.
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    save_image(args.output_dir / "grayscale.png", gray)
-    panels = [("Original colour image", image), ("Grayscale image", gray)]
+    # 270 degrees clockwise equals 90 degrees counterclockwise.
+    rotated = cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    assert np.array_equal(rotated, np.rot90(image, k=1))
+    save_image(args.output_dir / "rotation_270_clockwise.png", rotated)
+    panels = [("Original", image), ("270 degrees clockwise", rotated)]
     fig, axes = plt.subplots(1, 2, figsize=(10, 5))
     for ax, (title, result) in zip(axes.flat, panels):
         # OpenCV stores colour as BGR; Matplotlib expects RGB.
@@ -63,7 +64,7 @@ def main():
     if not args.headless:
         plt.show()
     plt.close(fig)
-    print(f"Colour image shape: {image.shape}; grayscale shape: {gray.shape}.")
+    print("Saved the exact 270-degree clockwise rotation.")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
-"""Experiment 01: Image rotation by 90, 180 and 270 degrees clockwise.
+"""Experiment 07: Compare half-size and double-size images.
 
-Run: python experiment_01_rotation.py [input_image] [--headless]
+Run: python experiment_07_half_and_double_size.py [input_image] [--headless]
 Install dependencies: pip install opencv-python numpy matplotlib
 If no input is specified, a synthetic colour image is generated.
 """
@@ -29,10 +29,10 @@ def save_image(path, image):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Image rotation by 90, 180 and 270 degrees clockwise")
+    parser = argparse.ArgumentParser(description="Compare half-size and double-size images")
     parser.add_argument("image", nargs="?", help="Path to a colour input image")
     parser.add_argument("--output-dir", type=Path,
-                        default=Path("outputs/experiment_01"))
+                        default=Path(__file__).resolve().parent / "outputs")
     parser.add_argument("--headless", action="store_true",
                         help="Save results without opening a figure window")
     args = parser.parse_args()
@@ -45,22 +45,18 @@ def main():
         parser.error(f"Could not read image: {args.image}")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    rotations = [
-        ("90 degrees clockwise", "rotation_90.png",
-         cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE)),
-        ("180 degrees clockwise", "rotation_180.png",
-         cv2.rotate(image, cv2.ROTATE_180)),
-        ("270 degrees clockwise", "rotation_270.png",
-         cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)),
-    ]
-    # Each result is saved separately, then displayed side by side.
-    for _, filename, rotated in rotations:
-        save_image(args.output_dir / filename, rotated)
-
-    panels = [("Original", image)] + [
-        (title, result) for title, _, result in rotations
-    ]
-    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    h, w = image.shape[:2]
+    # Area interpolation is suited to shrinking; cubic to enlargement.
+    half = cv2.resize(image, (max(1, w // 2), max(1, h // 2)),
+                      interpolation=cv2.INTER_AREA)
+    double = cv2.resize(image, (w * 2, h * 2),
+                        interpolation=cv2.INTER_CUBIC)
+    save_image(args.output_dir / "half_size.png", half)
+    save_image(args.output_dir / "double_size.png", double)
+    panels = [(f"Original: {w} x {h}", image),
+              (f"Half: {half.shape[1]} x {half.shape[0]}", half),
+              (f"Double: {double.shape[1]} x {double.shape[0]}", double)]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 5))
     for ax, (title, result) in zip(axes.flat, panels):
         # OpenCV stores colour as BGR; Matplotlib expects RGB.
         if result.ndim == 2:
@@ -74,7 +70,8 @@ def main():
     if not args.headless:
         plt.show()
     plt.close(fig)
-    print("Saved rotations of 90, 180 and 270 degrees clockwise.")
+    print("Half-size loses some fine detail; double-size interpolates pixels")
+    print("and does not recover additional real detail.")
 
 
 if __name__ == "__main__":

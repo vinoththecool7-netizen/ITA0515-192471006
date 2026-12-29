@@ -1,6 +1,6 @@
-"""Experiment 08: Rotate an image 180 degrees clockwise and verify dimensions.
+"""Experiment 05: Convert a colour image to grayscale.
 
-Run: python experiment_08_rotate_180.py [input_image] [--headless]
+Run: python experiment_05_grayscale.py [input_image] [--headless]
 Install dependencies: pip install opencv-python numpy matplotlib
 If no input is specified, a synthetic colour image is generated.
 """
@@ -29,10 +29,10 @@ def save_image(path, image):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Rotate an image 180 degrees clockwise and verify dimensions")
+    parser = argparse.ArgumentParser(description="Convert a colour image to grayscale")
     parser.add_argument("image", nargs="?", help="Path to a colour input image")
     parser.add_argument("--output-dir", type=Path,
-                        default=Path("outputs/experiment_08"))
+                        default=Path(__file__).resolve().parent / "outputs")
     parser.add_argument("--headless", action="store_true",
                         help="Save results without opening a figure window")
     args = parser.parse_args()
@@ -45,14 +45,10 @@ def main():
         parser.error(f"Could not read image: {args.image}")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    rotated = cv2.rotate(image, cv2.ROTATE_180)
-    original_h, original_w = image.shape[:2]
-    rotated_h, rotated_w = rotated.shape[:2]
-    assert rotated.shape == image.shape, "Rotation changed image dimensions"
-    assert np.array_equal(rotated, np.rot90(image, k=2))
-
-    save_image(args.output_dir / "rotation_180_clockwise.png", rotated)
-    panels = [("Original", image), ("180 degrees clockwise", rotated)]
+    # Convert the BGR colour image to one intensity channel.
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    save_image(args.output_dir / "grayscale.png", gray)
+    panels = [("Original colour image", image), ("Grayscale image", gray)]
     fig, axes = plt.subplots(1, 2, figsize=(10, 5))
     for ax, (title, result) in zip(axes.flat, panels):
         # OpenCV stores colour as BGR; Matplotlib expects RGB.
@@ -67,9 +63,7 @@ def main():
     if not args.headless:
         plt.show()
     plt.close(fig)
-    print(f"Original: {original_w} x {original_h}")
-    print(f"Rotated:  {rotated_w} x {rotated_h}")
-    print("Verified: dimensions are unchanged.")
+    print(f"Colour image shape: {image.shape}; grayscale shape: {gray.shape}.")
 
 
 if __name__ == "__main__":

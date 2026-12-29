@@ -32,7 +32,7 @@ def main():
     parser = argparse.ArgumentParser(description="Compare nearest-neighbour, bilinear and bicubic resizing")
     parser.add_argument("image", nargs="?", help="Path to a colour input image")
     parser.add_argument("--output-dir", type=Path,
-                        default=Path("outputs/experiment_03"))
+                        default=Path(__file__).resolve().parent / "outputs")
     parser.add_argument("--headless", action="store_true",
                         help="Save results without opening a figure window")
     args = parser.parse_args()
